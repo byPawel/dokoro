@@ -455,6 +455,41 @@ describe('runMigrations', () => {
     expect(versionsAfter).toBe(versionsBefore);
   });
 
+  it('migration v13 upgrades a DB seeded at v12 and re-running is a no-op (idempotent)', () => {
+    // Seed schema_version through v12 so only v13 runs.
+    db.prepare(`CREATE TABLE schema_version (version INTEGER PRIMARY KEY, description TEXT, applied_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+    for (let v = 1; v <= 12; v++) {
+      db.prepare(`INSERT INTO schema_version (version, description) VALUES (?, ?)`).run(v, `seeded v${v}`);
+    }
+
+    expect(
+      db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='write_events'`).get()
+    ).toBeUndefined();
+
+    expect(() => runMigrations(db)).not.toThrow();
+
+    expect(
+      db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='write_events'`).get()
+    ).toBeDefined();
+    for (const idx of ['idx_write_events_written_at', 'idx_write_events_agent']) {
+      expect(
+        db.prepare(`SELECT name FROM sqlite_master WHERE type='index' AND name=?`).get(idx)
+      ).toBeDefined();
+    }
+
+    // Insert an event, then re-run: idempotent, no data loss, no extra version rows.
+    db.prepare(`INSERT INTO write_events (agent_id, kind, written_at) VALUES ('agent-a', 'shared_note', strftime('%s','now'))`).run();
+    const before = (db.prepare(`SELECT COUNT(*) c FROM write_events`).get() as { c: number }).c;
+    const versionsBefore = (db.prepare(`SELECT COUNT(*) c FROM schema_version`).get() as { c: number }).c;
+
+    expect(() => runMigrations(db)).not.toThrow();
+
+    const after = (db.prepare(`SELECT COUNT(*) c FROM write_events`).get() as { c: number }).c;
+    const versionsAfter = (db.prepare(`SELECT COUNT(*) c FROM schema_version`).get() as { c: number }).c;
+    expect(after).toBe(before);
+    expect(versionsAfter).toBe(versionsBefore);
+  });
+
   it('rolls back a failing migration: no version row is recorded', () => {
     runMigrations(db); // apply existing migrations first
     const failingVersion = MIGRATIONS[MIGRATIONS.length - 1].version + 1;

@@ -13,6 +13,7 @@ jest.mock('../db/index.js', () => ({
 // Import after the mock is registered.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { sharedNotesTools } = require('./shared-notes-tools.js') as typeof import('./shared-notes-tools.js');
+import { ensureWriteEventsTable, countActiveWriters } from '../db/write-events.js';
 
 function findTool(name: string) {
   const t = sharedNotesTools.find((x) => x.name === name);
@@ -41,6 +42,7 @@ describe('shared-notes-tools', () => {
       CREATE INDEX IF NOT EXISTS idx_shared_notes_created_at ON shared_notes(created_at);
       CREATE INDEX IF NOT EXISTS idx_shared_notes_agent_id ON shared_notes(agent_id);
     `);
+    ensureWriteEventsTable(db);
     (globalThis as Record<string, unknown>).__TEST_DB__ = db;
   });
 
@@ -173,5 +175,20 @@ describe('shared-notes-tools', () => {
     const res = await read.handler({});
     expect(res.isError).toBeFalsy();
     expect(textOf(res)).toMatch(/no shared notes/i);
+  });
+
+  it('dokoro_shared_note_append stamps a coordination write_event tagged with the agent', async () => {
+    const append = findTool('dokoro_shared_note_append');
+    await append.handler({ agent_id: 'agent-1', content: 'from 1' });
+    await append.handler({ agent_id: 'agent-2', content: 'from 2' });
+    await append.handler({ agent_id: 'agent-1', content: 'from 1 again' });
+    const rows = db.prepare('SELECT agent_id, kind FROM write_events ORDER BY id').all() as Array<{ agent_id: string; kind: string }>;
+    expect(rows).toEqual([
+      { agent_id: 'agent-1', kind: 'shared_note' },
+      { agent_id: 'agent-2', kind: 'shared_note' },
+      { agent_id: 'agent-1', kind: 'shared_note' },
+    ]);
+    // Distinct identities within the window -> 2 (the Dec-2026 checkpoint metric).
+    expect(countActiveWriters(db)).toBe(2);
   });
 });

@@ -18,6 +18,7 @@ import { sharedBlocksTools } from '../tools/shared-blocks-tools.js';
 import { handoffTools } from '../tools/handoff-tools.js';
 import { presenceTools } from '../tools/presence-tools.js';
 import { fileClaimTools } from '../tools/file-claim-tools.js';
+import { coordinationTools } from '../tools/coordination-tools.js';
 import { archiveTools } from '../tools/archive-tools.js';
 import { contextInspectTools } from '../tools/context-inspect-tools.js';
 
@@ -64,6 +65,9 @@ export const coreTools = [
 
   // Advisory per-file claims (lease + takeover, per-project)
   ...fileClaimTools,
+
+  // Coordination instrumentation (distinct active memory writers, per-project)
+  ...coordinationTools,
 
   // Archive maintenance (workspace sweep + status readout)
   ...archiveTools,

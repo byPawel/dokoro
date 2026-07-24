@@ -38,6 +38,7 @@ import { icon } from '../utils/icons.js';
 import { formatTimestampSlug } from '../utils/timestamp.js';
 import { sweepWorkspace } from '../utils/archive.js';
 import { releaseClaimsForSession } from './file-claim-tools.js';
+import { recordWriteEvent } from '../db/write-events.js';
 
 /**
  * Opportunistic archive sweep on workspace claim. NEVER fails the claim:
@@ -310,8 +311,10 @@ export const workspaceTools: ToolDefinition[] = [
     inputSchema: {
       entry: z.string().describe('Log entry or progress update'),
       type: z.enum(['progress', 'note', 'issue', 'decision']).optional().default('progress'),
+      agent_id: z.string().optional()
+        .describe('Stable agent identity of the writer (coordination instrumentation). Same notion as dokoro_presence_ping / dokoro_file_claim.'),
     },
-    handler: async ({ entry, type }): Promise<CallToolResult> => {
+    handler: async ({ entry, type, agent_id }): Promise<CallToolResult> => {
       const workspace = await getCurrentWorkspace();
 
       if (!workspace.exists || !workspace.content) {
@@ -347,6 +350,13 @@ export const workspaceTools: ToolDefinition[] = [
 
       try {
         await fs.appendFile(workspace.path, logEntry);
+
+        // Coordination instrumentation: tag this working-memory write with the
+        // agent identity for the Dec-2026 active-writer checkpoint. session_log
+        // often carries no identity, so it degrades to a stable anonymous
+        // fallback. Guard db() acquisition too (not otherwise used here) so
+        // telemetry can never fail a successful log write.
+        try { recordWriteEvent(db(), agent_id, 'session_log'); } catch { /* best-effort */ }
 
         return {
           content: [
@@ -635,6 +645,8 @@ export const workspaceTools: ToolDefinition[] = [
       key_topics: z.array(z.string()).optional(),
       message_count: z.number().int().optional(),
       token_count: z.number().int().optional(),
+      agent_id: z.string().optional()
+        .describe('Stable agent identity of the writer (coordination instrumentation). Same notion as dokoro_presence_ping / dokoro_file_claim.'),
     },
     handler: async (args): Promise<CallToolResult> => {
       try {
@@ -646,6 +658,7 @@ export const workspaceTools: ToolDefinition[] = [
           key_topics?: string[];
           message_count?: number;
           token_count?: number;
+          agent_id?: string;
         };
         // Embed the summary for semantic recall. Soft-fail (store null) when
         // Ollama is unavailable so recall falls back to substring + recency.
@@ -680,6 +693,11 @@ export const workspaceTools: ToolDefinition[] = [
           a.token_count ?? null,
           embeddingBlob,
         );
+        // Coordination instrumentation: tag this episodic write with the agent
+        // identity for the Dec-2026 active-writer checkpoint. agent_id is optional
+        // here (summaries predate it), so no identity degrades to a stable
+        // anonymous fallback. Best-effort; db() already succeeded above.
+        recordWriteEvent(db(), a.agent_id, 'session_summary');
 
         // Episodic compaction: once cumulative summary tokens exceed the
         // threshold, merge this session's summaries into sessions.summary.

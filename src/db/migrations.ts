@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { ensureEntityTables } from './entity-tables.js';
 import { ensureAgentFeedbackTable } from './agent-feedback.js';
+import { ensureWriteEventsTable } from './write-events.js';
 
 export interface Migration { version: number; description: string; up: (db: Database.Database) => void; }
 
@@ -251,6 +252,17 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_file_claims_live ON file_claims(expires_at) WHERE released_at IS NULL`,
     ];
     for (const s of statements) db.prepare(s).run();
+  } },
+  // v13: write_events — append-only coordination instrumentation. One row per
+  // memory write, tagged with the writing agent's identity (the SAME agent_id
+  // concept as agent_presence v11 / file_claims v12 — no second identity notion).
+  // Answers the Dec-2026 coordination checkpoint: distinct agent_id writing to
+  // memory in a rolling 7-day window (dokoro_active_writers). written_at is
+  // server-assigned unixepoch seconds (single clock domain). Append-only, never
+  // mutated; safe to prune. Per-project only. Delegates to ensureWriteEventsTable
+  // (single source of truth for the DDL); idempotent, like v1's ensurers.
+  { version: 13, description: 'write_events table for coordination active-writer instrumentation', up: (db) => {
+    ensureWriteEventsTable(db);
   } },
 ];
 

@@ -7,6 +7,7 @@ jest.mock('../db/index.js', () => ({
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { sharedBlocksTools } = require('./shared-blocks-tools.js') as typeof import('./shared-blocks-tools.js');
+import { ensureWriteEventsTable, countActiveWriters } from '../db/write-events.js';
 
 function findTool(name: string) {
   const t = sharedBlocksTools.find((x) => x.name === name);
@@ -31,6 +32,7 @@ describe('shared-blocks-tools', () => {
         updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
       );
     `);
+    ensureWriteEventsTable(db);
     (globalThis as Record<string, unknown>).__TEST_DB__ = db;
   });
   afterEach(() => { db.close(); delete (globalThis as Record<string, unknown>).__TEST_DB__; });
@@ -87,5 +89,15 @@ describe('shared-blocks-tools', () => {
     const t = textOf(res);
     expect(t).toMatch(/alpha/);
     expect(t).toMatch(/beta/);
+  });
+
+  it('block_write stamps a coordination write_event per distinct agent (create + update)', async () => {
+    await findTool('dokoro_block_write').handler({ block_key: 'plan', content: 'v1', agent_id: 'agent-1' });   // create
+    await findTool('dokoro_block_write').handler({ block_key: 'plan', content: 'v2', agent_id: 'agent-2' });   // update
+    await findTool('dokoro_block_write').handler({ block_key: 'notes', content: 'more', agent_id: 'agent-1' }); // agent-1 again
+    // Two DISTINCT identities wrote memory within the window -> counted as 2.
+    expect(countActiveWriters(db)).toBe(2);
+    const kinds = db.prepare('SELECT DISTINCT kind FROM write_events').all() as Array<{ kind: string }>;
+    expect(kinds).toEqual([{ kind: 'shared_block' }]);
   });
 });

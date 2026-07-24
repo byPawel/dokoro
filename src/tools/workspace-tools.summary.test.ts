@@ -30,6 +30,7 @@ jest.mock('../services/embedding-service.js', () => ({
 // Import after mock is registered (require style matches recall.test.ts)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { workspaceTools } = require('./workspace-tools.js') as typeof import('./workspace-tools.js');
+import { ensureWriteEventsTable, countActiveWriters, ANONYMOUS_AGENT } from '../db/write-events.js';
 
 describe('dokoro_session_summary_add', () => {
   let db: Database.Database;
@@ -62,6 +63,7 @@ describe('dokoro_session_summary_add', () => {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )
     `).run();
+    ensureWriteEventsTable(db);
   });
 
   afterEach(() => {
@@ -111,5 +113,20 @@ describe('dokoro_session_summary_add', () => {
     const res = await recall.handler({ query: 'login' });
     const text = res.content?.[0]?.type === 'text' ? res.content[0].text : '';
     expect(text).toMatch(/fixed login race/);
+  });
+
+  it('session_summary_add stamps a coordination write_event tagged with agent_id when provided', async () => {
+    const add = workspaceTools.find(t => t.name === 'dokoro_session_summary_add')!;
+    await add.handler({ session_id: 's1', ai_model: 'claude', summary: 'did a thing', agent_id: 'claude-a' });
+    const row = db.prepare('SELECT agent_id, kind FROM write_events').get() as { agent_id: string; kind: string };
+    expect(row).toEqual({ agent_id: 'claude-a', kind: 'session_summary' });
+    expect(countActiveWriters(db)).toBe(1);
+  });
+
+  it('session_summary_add degrades to the anonymous fallback when no agent_id is given', async () => {
+    const add = workspaceTools.find(t => t.name === 'dokoro_session_summary_add')!;
+    await add.handler({ session_id: 's1', ai_model: 'claude', summary: 'no identity here' });
+    const row = db.prepare('SELECT agent_id, kind FROM write_events').get() as { agent_id: string; kind: string };
+    expect(row).toEqual({ agent_id: ANONYMOUS_AGENT, kind: 'session_summary' });
   });
 });

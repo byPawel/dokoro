@@ -22,6 +22,7 @@ import { z } from 'zod';
 import type Database from 'better-sqlite3';
 import { ToolDefinition } from './registry.js';
 import { getSqliteDb } from '../db/index.js';
+import { recordWriteEvent } from '../db/write-events.js';
 import { DOKORO_PATH } from '../shared/dokoro-utils.js';
 import * as path from 'node:path';
 
@@ -70,6 +71,9 @@ export const sharedNotesTools: ToolDefinition[] = [
           a.note_type ?? 'scratch',
           a.metadata ? JSON.stringify(a.metadata) : null,
         );
+        // Coordination instrumentation: tag this memory write with the agent
+        // identity for the Dec-2026 active-writer checkpoint (best-effort).
+        recordWriteEvent(db(), a.agent_id, 'shared_note');
         return { content: [{ type: 'text' as const, text: `note appended by ${a.agent_id}` }] };
       } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : String(error);

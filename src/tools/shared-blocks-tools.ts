@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type Database from 'better-sqlite3';
 import { ToolDefinition } from './registry.js';
 import { getSqliteDb } from '../db/index.js';
+import { recordWriteEvent } from '../db/write-events.js';
 import { DOKORO_PATH } from '../shared/dokoro-utils.js';
 import * as path from 'node:path';
 
@@ -56,6 +57,7 @@ export const sharedBlocksTools: ToolDefinition[] = [
           }
           db().prepare(`INSERT INTO shared_blocks (block_key, content, version, updated_by, created_at, updated_at) VALUES (?, ?, 1, ?, ${NOW}, ${NOW})`)
             .run(a.block_key, a.content, a.agent_id);
+          recordWriteEvent(db(), a.agent_id, 'shared_block');
           return { content: [{ type: 'text' as const, text: `block '${a.block_key}' created at version 1 by ${a.agent_id}` }] };
         }
 
@@ -69,6 +71,7 @@ export const sharedBlocksTools: ToolDefinition[] = [
         if (info.changes !== 1) {
           return { isError: true, content: [{ type: 'text' as const, text: `conflict: block '${a.block_key}' changed concurrently — re-read and retry` }] };
         }
+        recordWriteEvent(db(), a.agent_id, 'shared_block');
         return { content: [{ type: 'text' as const, text: `block '${a.block_key}' updated to version ${existing.version + 1} by ${a.agent_id}` }] };
       } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : String(error);
