@@ -33,6 +33,17 @@ it('extracts "X replaced by Y" as X superseded_by Y (not inverted)', () => {
   expect(sup[0].targetCanonical).toBe('authv2');
 });
 
+it('tags a regex-detected supersession with source="prose"', () => {
+  const extractor = new EntityExtractor();
+  const detector = new RelationDetector();
+  const text = 'AuthService replaced by AuthV2';
+  const entities = extractor.extractEntities(text);
+  const sup = detector.detectRelations(text, entities).filter((r) => r.relationType === 'superseded_by');
+  expect(sup.length).toBeGreaterThanOrEqual(1);
+  // Provenance must exist from the earliest write so PR2a/PR3 can tier on trust.
+  expect(sup[0].source).toBe('prose');
+});
+
 it('closes the prior superseded_by window when the successor changes', () => {
   const db = makeDb();
   const p = new EntityPersistence(db);

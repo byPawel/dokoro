@@ -106,7 +106,7 @@ Every `entity_relations` row carries `valid_from` / `valid_to` (Zep/Graphiti-sty
 - auth/session.ts --[uses]--> jwt-stateless-tokens
 ```
 
-> Once that fact's window is closed, the default "now" view stops returning it — it only surfaces when you ask "as of" a date inside its validity window; the history is never deleted. Window-closing on supersession is active for **single-valued** relations (the set is empty by default — add types to `FUNCTIONAL_RELATION_TYPES` in `entity-extractor.ts` to enable it); genuinely **many-valued** relations like `depends_on` or `implements` accumulate concurrent open facts instead of evicting each other.
+> Once that fact's window is closed, the default "now" view stops returning it — it only surfaces when you ask "as of" a date inside its validity window; the history is never deleted. Window-closing on supersession is active for **single-valued** relations (`FUNCTIONAL_RELATION_TYPES` in `entity-extractor.ts` is `['superseded_by']` by default, so a newer successor closes the prior open window — add more types there to extend it); genuinely **many-valued** relations like `depends_on` or `implements` accumulate concurrent open facts instead of evicting each other.
 
 Plus: **hybrid search** (SQLite FTS5 + LanceDB vectors via Reciprocal Rank Fusion) and an **optional local LLM** (Ollama) for embeddings and deep entity extraction — the server runs fine without it, falling back to regex.
 

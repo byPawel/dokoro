@@ -219,6 +219,24 @@ describe('parseLlmRelations', () => {
     expect(result).toHaveLength(0);
   });
 
+  test('retains superseded_by relation (the governance relation)', () => {
+    const supEntities: ExtractedEntity[] = [
+      { type: 'component', name: 'AuthV1', canonicalName: 'authv1', confidence: 0.9, start: -1, end: -1, context: '' },
+      { type: 'component', name: 'AuthV2', canonicalName: 'authv2', confidence: 0.9, start: -1, end: -1, context: '' },
+    ];
+    const raw = {
+      relations: [
+        { source: 'AuthV1', target: 'AuthV2', type: 'superseded_by' },
+      ],
+    };
+
+    const result = parseLlmRelations(raw, supEntities);
+    expect(result).toHaveLength(1);
+    expect(result[0].relationType).toBe('superseded_by');
+    expect(result[0].sourceCanonical).toBe('authv1');
+    expect(result[0].targetCanonical).toBe('authv2');
+  });
+
   test('handles missing relations array', () => {
     expect(parseLlmRelations({}, entities)).toEqual([]);
   });
@@ -312,6 +330,48 @@ describe('mergeRelations', () => {
     const dep = merged.find((r) => r.relationType === 'depends_on')!;
     expect(dep.confidence).toBe(0.9); // LLM wins
     expect(dep.evidence).toContain('LLM');
+  });
+
+  test('preserves a regex superseded_by that the LLM omits', () => {
+    const regexRelations: ExtractedRelation[] = [
+      {
+        relationType: 'superseded_by',
+        sourceCanonical: 'authv1', sourceType: 'component',
+        targetCanonical: 'authv2', targetType: 'component',
+        confidence: 0.85, evidence: 'AuthV1 replaced by AuthV2',
+      },
+    ];
+    // LLM found an unrelated relation but did NOT re-emit the governance edge.
+    const llmRelations: ExtractedRelation[] = [
+      {
+        relationType: 'depends_on',
+        sourceCanonical: 'authv2', sourceType: 'component',
+        targetCanonical: 'redis', targetType: 'service',
+        confidence: 0.9, evidence: 'LLM: AuthV2 depends_on Redis',
+      },
+    ];
+
+    const merged = mergeRelations(regexRelations, llmRelations);
+    const sup = merged.filter((r) => r.relationType === 'superseded_by');
+    expect(sup).toHaveLength(1);
+    expect(sup[0].sourceCanonical).toBe('authv1');
+    expect(sup[0].targetCanonical).toBe('authv2');
+  });
+
+  test('does not drop regex functional relations when the LLM returns none', () => {
+    const regexRelations: ExtractedRelation[] = [
+      {
+        relationType: 'superseded_by',
+        sourceCanonical: 'authv1', sourceType: 'component',
+        targetCanonical: 'authv2', targetType: 'component',
+        confidence: 0.85, evidence: 'AuthV1 replaced by AuthV2',
+      },
+    ];
+
+    const merged = mergeRelations(regexRelations, []);
+    const sup = merged.filter((r) => r.relationType === 'superseded_by');
+    expect(sup).toHaveLength(1);
+    expect(sup[0].sourceCanonical).toBe('authv1');
   });
 });
 

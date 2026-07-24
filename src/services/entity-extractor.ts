@@ -35,6 +35,13 @@ export interface ExtractedRelation {
   targetType: EntityType;
   confidence: number;
   evidence: string;
+  /**
+   * Provenance tag for trust tiering (consumed by PR2a/PR3): 'prose' = regex
+   * detector over document text, 'llm' = LLM deep extraction. Both are
+   * untrusted tiers (may demote rank, never hide). Optional: legacy/default
+   * "mentions" relations leave it unset.
+   */
+  source?: 'prose' | 'llm';
 }
 
 interface RawSpan {
@@ -544,6 +551,7 @@ export class RelationDetector {
             Math.max(0, matchStart - 30),
             Math.min(text.length, matchEnd + 30),
           ),
+          source: 'prose', // regex trigger over document text
         });
       }
     }

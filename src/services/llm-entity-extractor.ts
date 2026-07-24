@@ -30,7 +30,7 @@ const VALID_ENTITY_TYPES = new Set<EntityType>([
 ]);
 
 const VALID_RELATION_TYPES = new Set<RelationType>([
-  'mentions', 'implements', 'depends_on', 'blocks', 'authored_by',
+  'mentions', 'implements', 'depends_on', 'blocks', 'authored_by', 'superseded_by',
 ]);
 
 const EXTRACTION_SYSTEM_PROMPT = `You are an entity extraction system for a developer knowledge graph.
@@ -49,7 +49,7 @@ Output ONLY valid JSON with this schema:
     {
       "source": "entity name",
       "target": "entity name",
-      "type": "mentions|implements|depends_on|blocks|authored_by"
+      "type": "mentions|implements|depends_on|blocks|authored_by|superseded_by"
     }
   ]
 }
@@ -68,6 +68,7 @@ Relation types:
 - depends_on: Subject depends on/requires/uses target
 - blocks: Subject blocks target
 - authored_by: Subject was authored/created by target
+- superseded_by: Subject is replaced/superseded/deprecated in favor of target (the target is the current successor)
 
 Be thorough but precise. Only include entities clearly mentioned in the text.`;
 
@@ -216,6 +217,7 @@ export function parseLlmRelations(
       targetType: targetEntity.type,
       confidence: LLM_CONFIDENCE,
       evidence: `LLM: ${sourceName} ${relType} ${targetName}`,
+      source: 'llm', // LLM deep extraction
     });
   }
 
