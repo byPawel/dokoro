@@ -158,3 +158,11 @@ session-logs/
 # dokoro runtime workspace state (machine-generated, not source)
 dokoro/.mcp/
 dokoro/current.md
+
+# Root-level runtime workspace state (machine-generated)
+.mcp/
+.plan-cache/
+/current.md
+dokoro/.dokoro/
+*.sqlite-wal
+*.sqlite-shm
