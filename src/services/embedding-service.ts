@@ -100,6 +100,9 @@ export class EmbeddingService {
         body: JSON.stringify({
           model: this.model,
           input: cleanText,
+          // Keep the embedder resident: big co-resident models evict it, and a cold
+          // reload blows the request timeout (AbortError → keyword-only fallback).
+          keep_alive: '30m',
         }),
         signal: controller.signal,
       });
