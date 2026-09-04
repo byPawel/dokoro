@@ -509,7 +509,7 @@ export const workspaceTools: ToolDefinition[] = [
       sessionContent += `status: "${status}"\n`;
       sessionContent += `docType: "${docType}"\n`;
       sessionContent += `dump_reason: "${reason}"\n`;
-      sessionContent += `tags: [${docType}, ${status}, ${scope.join(', ')}]\n`;
+      sessionContent += `tags: [${[docType, status, ...scope].join(', ')}]\n`;
       sessionContent += `scope: [${scope.join(', ')}]\n`;
       sessionContent += `focus: "${task}"\n`;
 
