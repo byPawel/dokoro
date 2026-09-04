@@ -297,6 +297,36 @@ dokoro/
 
 Filenames share one UTC slug — `YYYY-MM-DD-HHhMM-dayname` (e.g. `2026-06-10-22h23-wednesday`): session dumps are `<slug>-session-<topic>.md`, plan validation reports are `<slug>-validation-<planId>.md`.
 
+### Session file frontmatter
+
+`dokoro_workspace_dump` writes each `daily/*.md` file with this frontmatter:
+
+```yaml
+---
+title: "<task>"                      # no "Session:" prefix; the type carries it
+type: session
+summary: "<reason>"                  # one sentence, the card snippet
+outcome: partial                     # completed → success · blocked → blocked · else partial
+ticket: "DVL-4127"                   # only when the `ticket` input or DOKORO_TICKET is set
+date: "<ISO>"
+agent_id: "<agentId or unknown>"
+session_start: "<ISO>"               # present only when session metadata exists
+session_end: "<ISO>"
+duration_minutes: <number>
+duration_hours: <number>
+status: "<status>"
+docType: "<docType>"
+dump_reason: "<reason>"              # kept for older readers
+tags: [<docType>, <status>, <scope…>]   # flat list
+scope: [<activity keys>]
+focus: "<task>"
+---
+```
+
+- `ticket` — pass `ticket` to `dokoro_workspace_dump`, or set the `DOKORO_TICKET` env var as a session-wide fallback; the tool input wins if both are set. devlog-ui's Tower reads this key to link a dump back to its ticket.
+- `outcome` — derived from `status`: `done` → `success`, `blocked` → `blocked`, anything else → `partial`.
+- **Migration note**: files written before this format change have no `summary`, `outcome`, or `tags` list (they carry a nested `tags:` object instead) and their `title` keeps the `Session:` prefix. Readers — including devlog-ui — fall back to `dump_reason` and the `## Summary` section for those older files.
+
 ---
 
 ## Browse it from the terminal
