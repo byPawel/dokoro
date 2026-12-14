@@ -9,7 +9,7 @@ import path from 'path';
 import { ToolDefinition } from './registry.js';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { DOKORO_PATH } from '../types/dokoro.js';
-import matter from 'gray-matter';
+import matter from '../utils/safe-matter.js';
 import { glob } from 'glob';
 
 interface SessionData {

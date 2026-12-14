@@ -44,6 +44,17 @@ export default tseslint.config(
         }
     },
     {
+        // gray-matter executes `---js` front matter as code. Store files can come
+        // from an untrusted clone, so everything goes through the safe wrapper.
+        files: ["src/**/*.ts", "src/**/*.tsx"],
+        ignores: ["src/utils/safe-matter.ts"],
+        rules: {
+            "no-restricted-imports": ["error", {
+                paths: [{ name: "gray-matter", message: "Import matter from utils/safe-matter.js instead (JavaScript front matter is code execution)." }]
+            }]
+        }
+    },
+    {
         files: ["src/client/**/*.ts", "src/server/**/*.ts"],
         ignores: ["**/*.test.ts"],
         rules: {

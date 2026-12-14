@@ -1,4 +1,4 @@
-import matter from 'gray-matter';
+import matter from './safe-matter.js';
 import { ParsedDokoro } from '../types/dokoro.js';
 
 /**
