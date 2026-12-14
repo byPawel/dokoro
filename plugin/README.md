@@ -33,13 +33,15 @@ Then, in each project where you want memory:
 
 ## Where data lives
 
-Each project gets its own store at `<project>/dokoro` (Markdown files plus SQLite under `dokoro/.dokoro`). Nothing is shared between projects and nothing leaves your machine. Starting the server creates nothing. Run `/dokoro:init` to create the store; a tool call made before that only creates an empty runtime folder, `dokoro/.dokoro`. Decide per project whether to commit `dokoro/` or ignore it.
+Each project gets its own store at `<project>/dokoro` (Markdown files plus SQLite under `dokoro/.dokoro`). Nothing is shared between projects and nothing leaves your machine. The server never creates a store on its own: until `/dokoro:init` has run in a project, the dokoro tools refuse and say so, and nothing is written there. Decide per project whether to commit `dokoro/` or ignore it.
 
 To keep the store elsewhere, set `DOKORO_PATH` in your environment before starting Claude Code.
 
 ## Notes
 
 - The hook is read-only and prints nothing in projects without a store.
+- A store is project data. If you open a repository you do not trust that ships its own `dokoro/` folder, its contents reach Claude as context like any other file in that repository.
+- The server is started with `npx -y dokoro` from the project directory, so npm resolves it the usual way: a `dokoro` binary in that project's `node_modules` or a registry set in its `.npmrc` takes precedence. Keep that in mind in repositories you do not trust.
 - File claims and the workspace lock are advisory: they coordinate cooperating agents and do not block writes.
 - If you already registered dokoro by hand (`claude mcp add dokoro ...`), remove that entry so the server does not run twice.
 

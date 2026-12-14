@@ -49,4 +49,31 @@ describe('dokoro_init', () => {
 
     expect(await fs.readFile(currentPath, 'utf8')).toBe('user content');
   });
+
+  it('completes a legacy store that has data but no current.md, keeping the data', async () => {
+    const note = path.join(projectPath, 'dokoro', 'daily', '2026-11-01-note.md');
+    await fs.mkdir(path.dirname(note), { recursive: true });
+    await fs.mkdir(path.join(projectPath, 'dokoro', '.dokoro', 'db'), { recursive: true });
+    await fs.writeFile(note, 'old note');
+    await fs.writeFile(path.join(projectPath, 'dokoro', 'README.md'), 'my readme');
+
+    await dokoroInitTool.handler({ projectPath, skipIfExists: true });
+
+    expect(await fs.readFile(note, 'utf8')).toBe('old note');
+    expect(await fs.readFile(path.join(projectPath, 'dokoro', 'README.md'), 'utf8')).toBe('my readme');
+    expect(await exists(path.join(projectPath, 'dokoro', 'current.md'))).toBe(true);
+  });
+
+  it('does not write through a symlink planted at current.md', async () => {
+    const outside = path.join(projectPath, 'outside.txt');
+    await fs.writeFile(outside, 'keep me');
+    await fs.mkdir(path.join(projectPath, 'dokoro'), { recursive: true });
+    await fs.symlink(path.join(projectPath, 'missing-target'), path.join(projectPath, 'dokoro', 'current.md'));
+    await fs.symlink(outside, path.join(projectPath, 'dokoro', 'README.md'));
+
+    await dokoroInitTool.handler({ projectPath, skipIfExists: true });
+
+    expect(await fs.readFile(outside, 'utf8')).toBe('keep me');
+    expect(await exists(path.join(projectPath, 'missing-target'))).toBe(false);
+  });
 });

@@ -9,6 +9,7 @@ import path from 'path';
 import { ToolDefinition } from './registry.js';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { renderOutput } from '../utils/render-output.js';
+import { isStoreInitialized } from '../shared/dokoro-utils.js';
 // icon available for future use
 // import { icon } from '../utils/icons.js';
 
@@ -26,30 +27,36 @@ export const dokoroInitTool: ToolDefinition = {
     // Check if dokoro is already initialized. Test for current.md, not the bare
     // directory: the first tool call that opens the db lazily creates
     // dokoro/.dokoro, which must not count as an initialized store.
-    try {
-      await fs.access(path.join(dokoroPath, 'current.md'));
-      if (skipIfExists) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: renderOutput({
-                type: 'status-card',
-                data: {
-                  title: 'Already Exists',
-                  status: 'info',
-                  message: 'Use skipIfExists=false to reinitialize.',
-                  details: { 'Path': dokoroPath },
-                },
-              }),
-            },
-          ],
-        };
-      }
-    } catch {
-      // Directory doesn't exist, good to proceed
+    if (skipIfExists && await isStoreInitialized(dokoroPath)) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: renderOutput({
+              type: 'status-card',
+              data: {
+                title: 'Already Exists',
+                status: 'info',
+                message: 'Use skipIfExists=false to reinitialize.',
+                details: { 'Path': dokoroPath },
+              },
+            }),
+          },
+        ],
+      };
     }
     
+    // With skipIfExists, never replace a file that is already there: 'wx'
+    // (O_EXCL) fails on an existing file and on a symlink, dangling or not, so a
+    // legacy store keeps its content and a planted link is not written through.
+    const write = async (filePath: string, content: string): Promise<void> => {
+      try {
+        await fs.writeFile(filePath, content, { flag: skipIfExists ? 'wx' : 'w' });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      }
+    };
+
     try {
       // Create directory structure
       const directories = [
@@ -121,7 +128,7 @@ tags:
 *Initialized: ${dateStr}*
 `;
       
-      await fs.writeFile(path.join(dokoroPath, 'README.md'), readmeContent);
+      await write(path.join(dokoroPath, 'README.md'), readmeContent);
       
       // Create current.md
       const currentContent = `---
@@ -157,7 +164,7 @@ tags:
 *Dokoro initialized: ${dateStr}*
 `;
       
-      await fs.writeFile(path.join(dokoroPath, 'current.md'), currentContent);
+      await write(path.join(dokoroPath, 'current.md'), currentContent);
       
       // Create .gitignore
       const gitignoreContent = `# MCP metadata
@@ -174,10 +181,10 @@ personal/
 private/
 `;
       
-      await fs.writeFile(path.join(dokoroPath, '.gitignore'), gitignoreContent);
+      await write(path.join(dokoroPath, '.gitignore'), gitignoreContent);
       
       // Create search mode config
-      await fs.writeFile(path.join(dokoroPath, '.config', 'search-mode'), 'auto');
+      await write(path.join(dokoroPath, '.config', 'search-mode'), 'auto');
       
       // Build tree items for directories (for future tree rendering)
       const _treeItems = directories.map(d => ({

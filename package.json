@@ -55,6 +55,7 @@
     "test:cjs": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects cjs",
     "test:esm": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects esm",
     "test:site": "node site/compare-table.test.mjs",
+    "smoke": "node scripts/smoke-server.mjs -- node bin/dokoro.js",
     "start": "npm run server:core",
     "dev:core": "tsx watch src/servers/core-server.ts",
     "dev:search": "tsx watch src/servers/search-server.ts",

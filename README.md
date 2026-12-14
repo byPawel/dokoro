@@ -375,7 +375,7 @@ The fastest way — add it to a project with `npx`, no clone or build. **Run thi
 claude mcp add dokoro -- npx -y dokoro
 ```
 
-That's it. Memory is **per-project**: each project gets its own isolated store in `./dokoro` (override with `DOKORO_PATH`), so sessions, entities, and tool-trust history never leak between projects. `npx -y dokoro` runs the unified server (all tools); subcommands like `npx dokoro init` and `npx dokoro migrate` hit the CLI.
+That's it. Memory is **per-project**: each project gets its own isolated store in `./dokoro` (override with `DOKORO_PATH`), so sessions, entities, and tool-trust history never leak between projects. `npx -y dokoro` runs the unified server (all tools); subcommands like `npx dokoro init` and `npx dokoro migrate` hit the CLI. The server never creates a store on its own: until `dokoro_init` (or `/dokoro:init` in the plugin) has run in a project, every other tool refuses and says so.
 
 ### Claude Code plugin
 
