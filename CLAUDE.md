@@ -38,6 +38,7 @@ Before merge/release, run build, lint, and test unless the user narrows scope. F
 ## Project Structure
 
 - `/src/servers`: MCP server entrypoints (core, search, planning, analytics, unified)
+- `/plugin`: Claude Code plugin (manifest, `.mcp.json`, skills, hooks); `/.claude-plugin/marketplace.json` lists it. Keep its `version` in step with `package.json`
 - `/src/tools`: Tool implementations, grouped by memory layer (workspace, session, entity, plan, feedback)
 - `/src/db`: SQLite schema, migrations, and Drizzle models
 - `/src/services`: Entity extraction (regex + Ollama LLM), embeddings, vector indexing

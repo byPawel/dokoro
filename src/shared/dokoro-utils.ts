@@ -18,6 +18,15 @@ export const DOKORO_PATH = process.env.DOKORO_PATH || (() => {
 })();
 
 /**
+ * The single definition of "this project has a dokoro store": current.md
+ * exists. The bare directory is not enough — the first db open lazily creates
+ * `<dokoroPath>/.dokoro`, which must not count as an initialized store.
+ */
+export async function isStoreInitialized(dokoroPath: string = DOKORO_PATH): Promise<boolean> {
+  return fs.access(path.join(dokoroPath, 'current.md')).then(() => true, () => false);
+}
+
+/**
  * Canonical per-workspace data dir: `<dokoroPath>/.dokoro` — ALL runtime data
  * (SQLite db, vectors.lance, backups, config.json) derivations go through here.
  */

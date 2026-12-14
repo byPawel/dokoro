@@ -1,0 +1,13 @@
+{
+  "name": "dokoro",
+  "version": "0.4.1",
+  "description": "Multi-layer agent memory and multi-agent coordination for Claude Code: session logs, recall, entity graph, plans, feedback, file claims and handoffs, stored per project.",
+  "author": {
+    "name": "Pawel Pawlowski",
+    "url": "https://github.com/byPawel"
+  },
+  "homepage": "https://github.com/byPawel/dokoro",
+  "repository": "https://github.com/byPawel/dokoro",
+  "license": "MIT",
+  "keywords": ["memory", "mcp", "coordination", "multi-agent", "session-log"]
+}

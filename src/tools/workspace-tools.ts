@@ -408,8 +408,9 @@ export const workspaceTools: ToolDefinition[] = [
         .describe('Status for the saved dokoro (default: active)'),
       docType: z.enum(['issue', 'prd', 'research', 'decision', 'note', 'session', 'plan']).optional().default('session')
         .describe('Document type for categorization'),
+      ticket: z.string().optional().describe('Ticket id this session worked on, e.g. DVL-4127 — devlog-ui reads it'),
     },
-    handler: async ({ reason, keepActive = true, status = 'active', docType = 'session' }): Promise<CallToolResult> => {
+    handler: async ({ reason, keepActive = true, status = 'active', docType = 'session', ticket }): Promise<CallToolResult> => {
       const workspace = await getCurrentWorkspace();
 
       if (!workspace.exists || !workspace.content) {
@@ -472,13 +473,31 @@ export const workspaceTools: ToolDefinition[] = [
       const dailyDir = path.join(DOKORO_PATH, 'daily');
       const sessionFile = path.join(dailyDir, filename);
       
+      // Ticket id this session worked on: explicit tool input wins over the
+      // env fallback so a wrapping shell/agent can set it once per session.
+      const ticketId = ticket || process.env.DOKORO_TICKET || null;
+
+      // outcome from status: the tool's status enum has no "completed" value,
+      // so `done` (its closest equivalent) maps to success.
+      const outcome = status === 'done' ? 'success' : status === 'blocked' ? 'blocked' : 'partial';
+
+      const scope = metadata
+        ? Object.keys(metadata.activity_breakdown)
+          .filter(k => metadata.activity_breakdown[k as keyof typeof metadata.activity_breakdown] > 0)
+        : ['general'];
+
       // Prepare session content
       let sessionContent = '---\n';
-      sessionContent += `title: "Session: ${task}"\n`;
+      sessionContent += `title: "${task}"\n`;
+      sessionContent += 'type: session\n';
+      sessionContent += `summary: "${reason}"\n`;
+      sessionContent += `outcome: ${outcome}\n`;
+      if (ticketId) {
+        sessionContent += `ticket: "${ticketId}"\n`;
+      }
       sessionContent += `date: "${now.toISOString()}"\n`;
       sessionContent += `agent_id: "${agentId || 'unknown'}"\n`;
-      sessionContent += `dump_reason: "${reason}"\n`;
-      
+
       // Add timing from metadata
       if (metadata) {
         sessionContent += `session_start: "${metadata.session.start}"\n`;
@@ -486,23 +505,17 @@ export const workspaceTools: ToolDefinition[] = [
         sessionContent += `duration_minutes: ${metadata.timing.total_minutes}\n`;
         sessionContent += `duration_hours: ${(metadata.timing.total_minutes / 60).toFixed(1)}\n`;
       }
-      
+
       sessionContent += `status: "${status}"\n`;
       sessionContent += `docType: "${docType}"\n`;
-      sessionContent += 'tags:\n';
-      sessionContent += `  type: ${docType}\n`;
-      sessionContent += '  scope: [' + (metadata ? Object.keys(metadata.activity_breakdown)
-        .filter(k => metadata.activity_breakdown[k as keyof typeof metadata.activity_breakdown] > 0)
-        .join(', ') : 'general') + ']\n';
-      sessionContent += `  status: ${status}\n`;
-      sessionContent += `  focus: "${task}"\n`;
-      
-      if (metadata && metadata.timing.total_minutes > 0) {
-        sessionContent += `  duration: "${formatDuration(metadata.timing.total_minutes)}"\n`;
-      }
-      
+      sessionContent += `dump_reason: "${reason}"\n`;
+      sessionContent += `tags: [${[docType, status, ...scope].join(', ')}]\n`;
+      sessionContent += `scope: [${scope.join(', ')}]\n`;
+      sessionContent += `focus: "${task}"\n`;
+
       sessionContent += '---\n\n';
-      sessionContent += `# Session: ${task}\n\n`;
+      sessionContent += `# ${task}\n\n`;
+      sessionContent += `${reason}\n\n`;
       sessionContent += `**Date**: ${dateStr} (${dayName.charAt(0).toUpperCase() + dayName.slice(1)})\n`;
       sessionContent += `**Time**: ${timeStr.replace('h', ':')}\n`;
       sessionContent += `**Agent**: ${agentId}\n`;
@@ -561,7 +574,7 @@ export const workspaceTools: ToolDefinition[] = [
               doc_type    = excluded.doc_type,
               status      = excluded.status,
               updated_at  = excluded.updated_at
-          `).run(docId, relPath, `Session: ${task}`, sessionContent, docType, status, now_iso, now_iso);
+          `).run(docId, relPath, task, sessionContent, docType, status, now_iso, now_iso);
         } catch (dbErr) {
           // DB registration is best-effort — file is already saved
           console.error('[workspace-dump] docs table registration failed:', dbErr);

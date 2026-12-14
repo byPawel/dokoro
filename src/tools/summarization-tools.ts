@@ -9,7 +9,7 @@ import { summarizer } from './summarizer.js';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import matter from 'gray-matter';
+import matter from '../utils/safe-matter.js';
 
 export const summarizationTools: ToolDefinition[] = [
   {

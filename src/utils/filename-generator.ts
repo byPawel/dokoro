@@ -5,7 +5,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import matter from 'gray-matter';
+import matter from './safe-matter.js';
 
 export interface FilenameOptions {
   type: 'session' | 'feature' | 'decision' | 'research' | 'analysis' | 'bugfix';

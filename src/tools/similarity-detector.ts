@@ -13,7 +13,7 @@ import {
 import { textProcessor } from './text-processor.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import matter from 'gray-matter';
+import matter from '../utils/safe-matter.js';
 
 export class SimilarityDetector {
   private index: SimilarityIndex | null = null;

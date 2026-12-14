@@ -6,7 +6,7 @@
 import { ToolDefinition } from './registry.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import matter from 'gray-matter';
+import matter from '../utils/safe-matter.js';
 import { glob } from 'glob';
 import { z } from 'zod';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';

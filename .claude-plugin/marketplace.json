@@ -1,0 +1,23 @@
+{
+  "name": "dokoro",
+  "description": "Dokoro: per-project agent memory and multi-agent coordination for Claude Code.",
+  "owner": {
+    "name": "Pawel Pawlowski",
+    "url": "https://github.com/byPawel"
+  },
+  "plugins": [
+    {
+      "name": "dokoro",
+      "source": "./plugin",
+      "description": "Multi-layer agent memory and multi-agent coordination for Claude Code, stored per project.",
+      "version": "0.4.1",
+      "category": "productivity",
+      "keywords": [
+        "memory",
+        "mcp",
+        "coordination",
+        "multi-agent"
+      ]
+    }
+  ]
+}

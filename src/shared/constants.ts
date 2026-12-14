@@ -8,7 +8,7 @@
  * runtime package.json reads break under the CJS/ESM split (import.meta is
  * ESM-only, __dirname is CJS-only).
  */
-export const DOKORO_VERSION = '0.3.1';
+export const DOKORO_VERSION = '0.4.1';
 
 export const LOCK_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
 export const HEARTBEAT_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
