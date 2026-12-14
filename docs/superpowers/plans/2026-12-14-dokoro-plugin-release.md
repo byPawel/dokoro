@@ -329,7 +329,7 @@ Expected: all pass. Paste the output summary into the release notes for the user
 
 - [ ] **Step 2: Merge, tag, publish (user-approved)**
 
-Open a PR from `feat/session-file-format` to `main`; after merge, on `main`: `git tag v0.4.1`, `git push origin main v0.4.1`, `npm publish`. If the user prefers to publish themselves, hand them these three commands and wait.
+Open a PR from `feat/session-file-format` to `main`. After merge, publish a GitHub release tagged `v0.4.1` on `main`: the `publish` job in `.github/workflows/main.yml` runs `npm publish --provenance` on a published release, so do not run `npm publish` by hand. If the user prefers to do this themselves, hand them the PR link and wait.
 
 - [ ] **Step 3: Verify the published package**
 
@@ -348,6 +348,11 @@ In Claude Code: `/plugin marketplace add byPawel/dokoro`, `/plugin install dokor
 - [ ] **Step 5: Remove the duplicate server (user's machine)**
 
 Remove the hand-registered `dokoro` entries so the server does not run twice: `claude mcp remove dokoro` (user scope, and in each project that has its own entry). Confirm with `/mcp` that only `plugin:dokoro:dokoro` remains. Ask the user before removing entries that set a custom `DOKORO_PATH`, because those point at stores outside the project directory.
+
+## Added during execution
+
+- `src/utils/safe-matter.ts`: gray-matter executed `---js` front matter as code; every store file is now parsed through a wrapper that refuses it, with a lint rule against importing `gray-matter` directly.
+- `dokoro_init` writes with `wx` when `skipIfExists` is true, so it never replaces an existing file or writes through a symlink.
 
 ## Out of scope
 
