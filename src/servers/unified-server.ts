@@ -19,11 +19,14 @@ import { entityTools } from '../tools/entity-tools.js';
 import { presenceTools } from '../tools/presence-tools.js';
 import { fileClaimTools } from '../tools/file-claim-tools.js';
 import { archiveTools } from '../tools/archive-tools.js';
+import { feedbackTools } from '../tools/feedback-tools.js';
+import { handoffTools } from '../tools/handoff-tools.js';
+import { coordinationTools } from '../tools/coordination-tools.js';
 import { DOKORO_VERSION } from '../shared/constants.js';
 import type { ToolDefinition } from '../tools/registry.js';
 
 // NOTE: the unified server registers a curated subset of tools — core-server.ts
-// is the full surface (feedback, handoffs, shared notes/blocks, etc.).
+// is the full surface (shared notes/blocks, context inspector, etc.).
 // Exported for use in tests.
 export const unifiedTools: ToolDefinition[] = [
   ...workspaceTools,
@@ -42,6 +45,12 @@ export const unifiedTools: ToolDefinition[] = [
   ...fileClaimTools,
   // Archive maintenance (workspace sweep + status readout)
   ...archiveTools,
+  // Affective memory (agent feedback)
+  ...feedbackTools,
+  // Cross-session handoff (write/inbox/claim, per-project)
+  ...handoffTools,
+  // Coordination instrumentation (distinct active memory writers)
+  ...coordinationTools,
 ];
 
 async function main() {

@@ -64,6 +64,21 @@ describe('unified-server tool registration', () => {
     expect(names).toContain('dokoro_presence_list');
   });
 
+  it('includes the affective-memory (feedback) tools', () => {
+    const names = getUnifiedToolNames();
+    expect(names).toContain('dokoro_feedback_record');
+    expect(names).toContain('dokoro_feedback_query');
+    expect(names).toContain('dokoro_feedback_route');
+  });
+
+  it('includes the cross-session handoff and coordination tools', () => {
+    const names = getUnifiedToolNames();
+    expect(names).toContain('dokoro_handoff_write');
+    expect(names).toContain('dokoro_handoff_inbox');
+    expect(names).toContain('dokoro_handoff_claim');
+    expect(names).toContain('dokoro_active_writers');
+  });
+
   it('registers no duplicate tool names', () => {
     const names = getUnifiedToolNames();
     expect(new Set(names).size).toBe(names.length);
