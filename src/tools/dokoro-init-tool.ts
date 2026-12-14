@@ -23,9 +23,11 @@ export const dokoroInitTool: ToolDefinition = {
   handler: async ({ projectPath = process.cwd(), skipIfExists = true }): Promise<CallToolResult> => {
     const dokoroPath = path.join(projectPath, 'dokoro');
     
-    // Check if dokoro already exists
+    // Check if dokoro is already initialized. Test for current.md, not the bare
+    // directory: the first tool call that opens the db lazily creates
+    // dokoro/.dokoro, which must not count as an initialized store.
     try {
-      await fs.access(dokoroPath);
+      await fs.access(path.join(dokoroPath, 'current.md'));
       if (skipIfExists) {
         return {
           content: [
