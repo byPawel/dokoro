@@ -360,7 +360,7 @@ Claude Code is the hero use case throughout this README, but `dokoro` is a stand
 
 | Client / Agent | How it connects |
 |---|---|
-| **Claude Code** | Native MCP config (`claude mcp add …`) — see [Quick start](#quick-start) |
+| **Claude Code** | [Plugin](#claude-code-plugin) (server + skills + commands), or native MCP config (`claude mcp add …`) — see [Quick start](#quick-start) |
 | **Gemini CLI** | MCP over stdio |
 | **Cursor / Continue / Cline** | MCP extension or settings entry |
 | **Any MCP client** | JSON-RPC 2.0 over stdio |
@@ -376,6 +376,17 @@ claude mcp add dokoro -- npx -y dokoro
 ```
 
 That's it. Memory is **per-project**: each project gets its own isolated store in `./dokoro` (override with `DOKORO_PATH`), so sessions, entities, and tool-trust history never leak between projects. `npx -y dokoro` runs the unified server (all tools); subcommands like `npx dokoro init` and `npx dokoro migrate` hit the CLI.
+
+### Claude Code plugin
+
+The plugin bundles the same server with two skills (which memory layer to use, how agents coordinate), two commands and a read-only session-start reminder:
+
+```sh
+/plugin marketplace add byPawel/dokoro
+/plugin install dokoro@dokoro
+```
+
+Then run `/dokoro:init` in a project to create its store, and `/dokoro:recall <topic>` to pull up earlier context. Use either the plugin or `claude mcp add`, not both. Details: [plugin/README.md](plugin/README.md).
 
 <details>
 <summary><strong>From source</strong> — for development or a pinned local checkout</summary>
