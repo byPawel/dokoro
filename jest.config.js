@@ -30,6 +30,15 @@ const shared = {
  *    .ts/.tsx graph as ESM. Requires `--experimental-vm-modules` (set in the
  *    `test` npm script).
  *
+ * The two projects MUST run in separate jest processes (`npm test` chains
+ * `--selectProjects cjs` and `--selectProjects esm`). jest-resolve (29.x)
+ * caches its "should this file load as ESM?" answer per file path and ignores
+ * the asking project's extensionsToTreatAsEsm, so a worker that runs a cjs
+ * suite and then an esm suite (or the reverse) reuses stale answers for any
+ * shared file — e.g. utils/archive.ts loads as CJS and then fails with
+ * ERR_REQUIRE_ESM on db/index.ts. A bare `npx jest` over both projects is
+ * therefore order-dependent and can fail on CI while passing locally.
+ *
  * NOTE: testMatch is narrower than jest's default — ONLY .test.ts and
  * .test.tsx files under src/ run. A .spec.ts, a __tests__/ file, a .test.js,
  * or a test outside src/ will be silently skipped; name new tests to the
